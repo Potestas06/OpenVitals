@@ -82,10 +82,10 @@ class MetricAccentContrastTest {
         const val GraphicalObjectFloor = 3.0
 
         /** `LightColorScheme.surface`. */
-        val LightSurface = Color(0xFFFCFCFF)
+        val LightSurface = SurfaceLight
 
         /** `SurfaceDark`, the dark scheme's surface. */
-        val DarkSurface = Color(0xFF1A1C1E)
+        val DarkSurface = SurfaceDark
 
         val MetricAccents: List<Pair<String, Color>> = listOf(
             "steps" to StepsColor,

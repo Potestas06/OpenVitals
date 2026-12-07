@@ -7,10 +7,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performScrollToNode
 import java.time.LocalDate
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import tech.mmarca.openvitals.R
 import tech.mmarca.healthcalculations.insights.DailyReadinessInsight
+import tech.mmarca.healthcalculations.insights.ReadinessConfidence
 import tech.mmarca.healthcalculations.insights.ReadinessFactorKind
 import tech.mmarca.healthcalculations.insights.ReadinessState
 import tech.mmarca.openvitals.testing.readinessFactor
@@ -49,6 +51,16 @@ class TrainingReadinessDetailsTest {
             .assertIsDisplayed()
         scrollTo(string(R.string.readiness_details_signals_used))
         composeRule.onNodeWithText("$HRV_LABEL: $HRV_DETAIL").assertIsDisplayed()
+        scrollTo(string(R.string.readiness_details_guidance))
+        composeRule.onNodeWithText(string(R.string.readiness_details_guidance)).assertIsDisplayed()
+    }
+
+    @Test
+    fun lowConfidenceRetainsTheScoreButOffersNoActivityGuidance() {
+        setContent(readinessInsight(trainingReadinessScore = 71, confidence = ReadinessConfidence.LOW))
+
+        composeRule.onNodeWithText("71/100").assertIsDisplayed()
+        assertGuidanceAbsent()
     }
 
     @Test
@@ -85,6 +97,14 @@ class TrainingReadinessDetailsTest {
         composeRule
             .onNodeWithText(string(R.string.readiness_details_score_strong))
             .assertDoesNotExist()
+        composeRule.onNodeWithText("88/100").assertDoesNotExist()
+        assertGuidanceAbsent()
+    }
+
+    private fun assertGuidanceAbsent() {
+        // Search the entire lazy list; a missing node in the viewport alone proves nothing.
+        scrollTo(string(R.string.readiness_details_signals_used))
+        assertThrows(AssertionError::class.java) { scrollTo(string(R.string.readiness_details_guidance)) }
     }
 
     private fun scrollTo(text: String) {

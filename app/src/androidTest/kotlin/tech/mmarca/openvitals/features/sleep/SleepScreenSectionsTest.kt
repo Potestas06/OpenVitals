@@ -172,6 +172,7 @@ class SleepScreenSectionsTest {
                             sleepDurationMs = 6 * HOUR_MS + 30 * MINUTE_MS,
                             timeInBedMs = 7 * HOUR_MS + 45 * MINUTE_MS,
                             awakeDurationMs = 45 * MINUTE_MS,
+                            nightsWithAwakeCoverage = 1,
                             remDurationMs = 60 * MINUTE_MS,
                             coreDurationMs = 200 * MINUTE_MS,
                             deepDurationMs = 60 * MINUTE_MS,
@@ -181,6 +182,7 @@ class SleepScreenSectionsTest {
                         period = DatePeriod(ANCHOR.minusDays(6), ANCHOR),
                         unitFormatter = FORMATTER,
                         dateTimeFormatterProvider = DateTimeFormatterProvider(),
+                        trackedNightGoalBalanceHours = -1.5,
                         onOpenSleepScore = null,
                         onOpenSleepEfficiency = null,
                     )
@@ -190,7 +192,11 @@ class SleepScreenSectionsTest {
 
         composeRule.onNodeWithText(string(R.string.recovery_sleep_duration)).assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.sleep_time_in_bed)).assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.sleep_stage_awake)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.sleep_stage_awake_in_bed)).assertIsDisplayed()
+        composeRule
+            .onNodeWithText("−" + FORMATTER.duration(90 * MINUTE_MS))
+            .performScrollTo()
+            .assertIsDisplayed()
         composeRule
             .onNodeWithText(string(R.string.recovery_sleep_efficiency))
             .performScrollTo()
@@ -233,8 +239,8 @@ class SleepScreenSectionsTest {
         // The whole overview is one lazy item, so scrolling to it composes the key metrics too.
         composeRule
             .onNode(hasScrollAction())
-            .performScrollToNode(hasText(string(R.string.recovery_sleep_score)))
-        composeRule.onNodeWithText(string(R.string.recovery_sleep_score)).assertIsDisplayed()
+            .performScrollToNode(hasText(string(R.string.recovery_sleep_score), substring = true))
+        composeRule.onNodeWithText(string(R.string.recovery_sleep_score), substring = true).assertIsDisplayed()
 
         composeRule.onNodeWithText(string(R.string.activities_key_metrics)).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.recovery_sleep_schedule)).assertDoesNotExist()

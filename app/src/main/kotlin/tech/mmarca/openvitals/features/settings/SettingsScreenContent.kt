@@ -82,10 +82,11 @@ internal fun LazyListScope.settingsScreenContent(
 }
 
 private fun LazyListScope.settingsRootCards(actions: SettingsScreenActions, openWatchSummary: OpenWatchLinkSummary?) {
-    SettingsSection.entries
+    val recoveryFirst = listOf(SettingsSection.RECOVERY, SettingsSection.BODY_PROFILE)
+    (recoveryFirst + (SettingsSection.entries - recoveryFirst.toSet()))
         .filter { BuildConfig.OPENVITALS_DIAGNOSTICS || it !in DiagnosticsOnlySections }
         .forEach { settingsSection ->
-            item {
+            item(key = settingsSection.name) {
                 SettingsCategoryCard(
                     section = settingsSection,
                     summary = if (settingsSection == SettingsSection.OPENWATCH) openWatchSummary?.let { openWatchStatusLine(it) } else null,

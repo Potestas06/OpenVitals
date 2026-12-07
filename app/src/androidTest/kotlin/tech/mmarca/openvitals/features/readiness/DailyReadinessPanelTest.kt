@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -14,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import tech.mmarca.healthcalculations.insights.DailyReadinessInsight
 import tech.mmarca.healthcalculations.insights.ReadinessConfidence
+import tech.mmarca.healthcalculations.insights.ReadinessState
 import tech.mmarca.openvitals.R
 import tech.mmarca.openvitals.testing.readinessInsight
 import tech.mmarca.openvitals.testing.string
@@ -27,10 +30,36 @@ class DailyReadinessPanelTest {
 
     @Test
     fun rendersTheReadinessVerdictForTheHostDay() {
-        setPanel(readinessInsight(statusTitle = "Moderate", recommendation = RECOMMENDATION))
+        val insight = readinessInsight()
+        setPanel(insight)
 
         composeRule.onNodeWithText(string(R.string.dashboard_readiness_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(RECOMMENDATION).assertIsDisplayed()
+        composeRule.onNodeWithText(insight.suggestedWorkout).assertIsDisplayed()
+    }
+
+    @Test
+    fun limitedSignalsStillShowCalculatedScoresAndWithholdTheWorkout() {
+        val insight = readinessInsight(confidence = ReadinessConfidence.LOW, confidenceReason = "partial_data")
+        setPanel(insight)
+
+        composeRule.onNodeWithText("${insight.bodyEnergyScore}/100").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("${insight.trainingReadinessScore}/100").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(insight.suggestedWorkout).assertDoesNotExist()
+    }
+
+    @Test
+    fun missingSignalsShowTwoMissingValuesInsteadOfZeroScores() {
+        val insight = readinessInsight(
+            state = ReadinessState.UNKNOWN,
+            confidence = ReadinessConfidence.LOW,
+            bodyEnergyScore = 0,
+            trainingReadinessScore = 0,
+        )
+        setPanel(insight)
+
+        composeRule.onAllNodesWithText(string(R.string.no_data)).assertCountEquals(2)
+        composeRule.onNodeWithText("0/100").assertDoesNotExist()
+        composeRule.onNodeWithText(insight.suggestedWorkout).assertDoesNotExist()
     }
 
     @Test
@@ -99,9 +128,5 @@ class DailyReadinessPanelTest {
                 }
             }
         }
-    }
-
-    private companion object {
-        const val RECOMMENDATION = "A steady session is well within reach today."
     }
 }

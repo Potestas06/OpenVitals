@@ -10,13 +10,13 @@ Daily Readiness is a local wellness view that summarizes how ready the user may 
 
 ## What It Includes
 
-- Daily Readiness score.
+- Readiness factors and the confidence in the day's assessment.
 - Body Energy.
 - Training Readiness.
 - HRV status.
 - Intensity minutes.
 - Physiological stress.
-- Recommended activity, activity to avoid, alternatives, and adaptive goal context.
+- Suggested activity, alternatives, activities to avoid and adaptive goals when the assessment has medium or high confidence.
 
 ## How It Works
 

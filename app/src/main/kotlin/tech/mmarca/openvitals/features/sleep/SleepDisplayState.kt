@@ -49,6 +49,7 @@ data class SleepOverviewSummary(
     val timeInBedMs: Long = 0L,
     val schedule: SleepOverviewSchedule? = null,
     val awakeDurationMs: Long = 0L,
+    val nightsWithAwakeCoverage: Int = 0,
     /** Time between the segments of a night slept in two goes; not counted as awake in bed. */
     val outOfBedDurationMs: Long = 0L,
     val remDurationMs: Long = 0L,

@@ -21,6 +21,7 @@ import tech.mmarca.openvitals.core.period.TimeRange
 import tech.mmarca.openvitals.core.presentation.DateTimeFormatterProvider
 import tech.mmarca.openvitals.core.presentation.MetricDetailSectionContext
 import tech.mmarca.openvitals.core.presentation.UnitFormatter
+import tech.mmarca.healthcalculations.insights.DailyGoalProgress
 import tech.mmarca.healthcalculations.insights.DailyGoalValue
 import tech.mmarca.healthcalculations.insights.MetricDailyGoalKey
 import tech.mmarca.healthcalculations.insights.crossMetricInsight
@@ -123,6 +124,7 @@ internal fun LazyListScope.renderSleepDayOrderedContent(
                 period = period,
                 unitFormatter = unitFormatter,
                 dateTimeFormatterProvider = dateTimeFormatterProvider,
+                trackedNightGoalBalanceHours = goalProgress.trackedNightBalanceHours(),
                 onOpenSleepScore = onOpenSleepScore,
                 onOpenSleepEfficiency = onOpenSleepEfficiency,
                 showKeyMetrics = false,
@@ -206,6 +208,7 @@ internal fun LazyListScope.renderSleepPeriodOrderedContent(
                 period = period,
                 unitFormatter = unitFormatter,
                 dateTimeFormatterProvider = dateTimeFormatterProvider,
+                trackedNightGoalBalanceHours = goalProgress.trackedNightBalanceHours(),
                 onOpenSleepScore = onOpenSleepScore,
                 onOpenSleepEfficiency = onOpenSleepEfficiency,
             )
@@ -382,7 +385,7 @@ private fun SleepStatisticsSectionContent(
     display: SleepDisplayState,
     period: DatePeriod,
     unitFormatter: UnitFormatter,
-    goalProgress: tech.mmarca.healthcalculations.insights.DailyGoalProgress,
+    goalProgress: DailyGoalProgress,
 ) {
     val isDay = period.start == period.end
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -476,6 +479,10 @@ private fun SleepStatisticsSectionContent(
         )
     }
 }
+
+/** Compare recorded nights with the configured target. Unrecorded nights add no deficit. */
+internal fun DailyGoalProgress.trackedNightBalanceHours(): Double? =
+    days.filter { it.isTracked }.takeIf { it.isNotEmpty() }?.sumOf { it.value - target }
 
 @Composable
 private fun SleepTargetContextSectionContent(

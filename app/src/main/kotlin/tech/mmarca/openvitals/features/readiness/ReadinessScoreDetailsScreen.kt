@@ -44,7 +44,6 @@ import tech.mmarca.healthcalculations.insights.DailyReadinessFactor
 import tech.mmarca.healthcalculations.insights.DailyReadinessInsight
 import tech.mmarca.healthcalculations.insights.ReadinessConfidence
 import tech.mmarca.healthcalculations.insights.ReadinessFactorKind
-import tech.mmarca.healthcalculations.insights.ReadinessState
 import tech.mmarca.openvitals.healthconnect.HealthConnectFeature
 import tech.mmarca.openvitals.ui.components.DayNavigator
 import tech.mmarca.openvitals.ui.components.DataSourceEducationItem
@@ -172,12 +171,14 @@ internal fun ReadinessScoreDetailsContent(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            item {
-                ReadinessListCard(
-                    title = stringResource(R.string.readiness_details_guidance),
-                    items = spec.guidance,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+            if (insight.canRecommendActivity) {
+                item {
+                    ReadinessListCard(
+                        title = stringResource(R.string.readiness_details_guidance),
+                        items = spec.guidance,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
             }
             item {
                 ReadinessListCard(
@@ -237,15 +238,17 @@ private fun ReadinessScoreCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text(
-                    text = "${spec.score}/100",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = spec.color,
-                )
+                spec.score?.let { score ->
+                    Text(
+                        text = "$score/100",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = spec.color,
+                    )
+                }
             }
             Text(
-                text = scoreBandLabel(spec.score, spec.isUnknown),
+                text = scoreBandLabel(spec.score),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = spec.color,
@@ -340,10 +343,10 @@ private fun ReadinessListCard(
 }
 
 @Composable
-private fun scoreBandLabel(score: Int, isUnknown: Boolean): String =
+private fun scoreBandLabel(score: Int?): String =
     stringResource(
         when {
-            isUnknown -> R.string.readiness_details_score_needs_more_data
+            score == null -> R.string.readiness_details_score_needs_more_data
             score >= 80 -> R.string.readiness_details_score_strong
             score >= 60 -> R.string.readiness_details_score_steady
             score >= 40 -> R.string.readiness_details_score_limited
@@ -361,8 +364,7 @@ private fun readinessDetailSpec(
         scaleRes = R.string.training_readiness_details_scale,
         summaryRes = R.string.training_readiness_details_summary,
         noSignalsRes = R.string.training_readiness_details_no_signals,
-        score = insight.trainingReadinessScore,
-        isUnknown = insight.state == ReadinessState.UNKNOWN,
+        score = insight.trainingReadinessScore.takeIf { insight.hasReadinessSignals },
         color = WorkoutColor,
         icon = Icons.Outlined.FitnessCenter,
         confidence = insight.confidence,
@@ -384,8 +386,7 @@ private data class ReadinessDetailSpec(
     val scaleRes: Int,
     val summaryRes: Int,
     val noSignalsRes: Int,
-    val score: Int,
-    val isUnknown: Boolean,
+    val score: Int?,
     val color: Color,
     val icon: ImageVector,
     val confidence: ReadinessConfidence,

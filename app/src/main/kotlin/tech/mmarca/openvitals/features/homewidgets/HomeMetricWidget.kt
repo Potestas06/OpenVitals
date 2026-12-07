@@ -65,6 +65,7 @@ import tech.mmarca.openvitals.domain.model.DashboardMetric
 import tech.mmarca.openvitals.domain.model.DashboardQuery
 import tech.mmarca.openvitals.domain.model.NutritionNutrient
 import tech.mmarca.openvitals.domain.model.RefreshMode
+import tech.mmarca.openvitals.domain.model.hasUsableScore
 import tech.mmarca.healthcalculations.model.asleepDurationMs
 import tech.mmarca.openvitals.features.cycle.cycleSummarySecondaryLine
 import tech.mmarca.openvitals.features.dashboard.DashboardWidgetId
@@ -529,8 +530,9 @@ internal fun buildBodyEnergyMetricSnapshot(
     timeline: BodyEnergyTimeline?,
     title: String,
     route: String,
+    includeSeries: Boolean = false,
 ): HomeMetricWidgetSnapshot {
-    if (timeline == null) {
+    if (timeline == null || !timeline.hasUsableScore) {
         return HomeMetricWidgetSnapshot(
             title = title,
             value = "--",
@@ -544,6 +546,7 @@ internal fun buildBodyEnergyMetricSnapshot(
         value = timeline.currentScore.toString(),
         unit = "",
         subtitle = bodyEnergyStatus(context, timeline.currentScore),
+        series = if (includeSeries) homeWidgetSeries(timeline.points.map { it.score }) else emptyList(),
         route = route,
         rows = listOf(
             HomeMetricWidgetRow(

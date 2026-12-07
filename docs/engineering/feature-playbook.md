@@ -59,7 +59,7 @@ Use the sleep feature as the template for splitting a period-based detail screen
 | `SleepScreen.kt` | Route only: collect state, Health Connect shell, `MetricDetailScaffold`, delegate to content extensions |
 | `SleepDayContent.kt` | `LazyListScope` extensions for `Day` mode (timeline, sessions, education) |
 | `SleepPeriodContent.kt` | `LazyListScope` extensions for `Week / Month / Year` (bar chart, drill-down list, sessions) |
-| `SleepCharts.kt` | Overview top cards, metric cards, sparklines, and `sleepOverview` list section |
+| `SleepCharts.kt` | Sleep summary with duration, awake time, time in bed, tracked-night goal balance and score, plus period metric cards and sparklines |
 | `SleepSharedSections.kt` | Reusable insight sections (confidence, goal, statistics, target context, HRV, caffeine) |
 | `SleepDisplayState.kt` | UI-ready display models produced by the ViewModel |
 | `SleepPresentationMapper.kt` | Maps repository/domain data, including optional cross-metric signals, into `SleepDisplayState` |

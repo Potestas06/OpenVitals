@@ -2,8 +2,10 @@ package tech.mmarca.openvitals.features.dashboard
 
 import tech.mmarca.openvitals.core.presentation.DateTimeFormatterProvider
 import tech.mmarca.openvitals.core.presentation.UnitFormatter
+import tech.mmarca.healthcalculations.insights.BodyEnergyBucketState
 import tech.mmarca.healthcalculations.insights.BodyEnergyConfidence
 import tech.mmarca.healthcalculations.insights.BodyEnergyTimeline
+import tech.mmarca.healthcalculations.insights.BodyEnergyTimelinePoint
 import tech.mmarca.healthcalculations.cycle.CurrentCyclePhase
 import tech.mmarca.healthcalculations.cycle.CycleEstimateResult
 import tech.mmarca.healthcalculations.cycle.CyclePhase
@@ -338,13 +340,37 @@ class DashboardPresentationMapperTest {
         assertEquals(true, bodyEnergy?.showsNoDataMessage())
     }
 
+    @Test
+    fun build_bodyEnergyWidget_hidesScoreAndSubtitleWithoutUsableMeasurements() {
+        val day = bodyEnergyTimeline()
+        val withoutReadings = listOf(
+            day.copy(points = emptyList()),
+            day.copy(confidence = BodyEnergyConfidence.NO_DATA),
+        )
+        for (timeline in withoutReadings) {
+            val data = DashboardData(date = day.date, bodyEnergyTimeline = timeline)
+            val tile = build(data, bodyEnergySetupCompleted = true).widgets.getValue(DashboardWidgetId.BODY_ENERGY)
+            assertNull(tile.value)
+            assertNull(tile.bodyEnergySubtitle)
+            assertTrue(tile.showsNoDataMessage())
+        }
+    }
+
     private fun bodyEnergyTimeline() = BodyEnergyTimeline(
         date = LocalDate.of(2026, 1, 2),
         startScore = 60,
         currentScore = 74,
         charged = 30,
         drained = 16,
-        points = emptyList(),
+        points = listOf(
+            BodyEnergyTimelinePoint(
+                time = Instant.parse("2026-01-02T12:00:00Z"),
+                score = 74,
+                delta = 0.0,
+                state = BodyEnergyBucketState.REST,
+                confidence = BodyEnergyConfidence.MEDIUM,
+            ),
+        ),
         confidence = BodyEnergyConfidence.MEDIUM,
         confidenceReason = "",
     )

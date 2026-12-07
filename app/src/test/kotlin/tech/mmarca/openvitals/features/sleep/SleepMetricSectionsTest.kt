@@ -5,8 +5,10 @@ import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tech.mmarca.healthcalculations.model.DatePeriod
 import tech.mmarca.healthcalculations.model.SleepData
 import tech.mmarca.healthcalculations.model.SleepStage
 import tech.mmarca.openvitals.core.period.TimeRange
@@ -204,5 +206,17 @@ class SleepMetricSectionsTest {
         assertEquals(0.0, totals.averageHours, 0.0)
         assertEquals(0.0, totals.longestHours, 0.0)
         assertEquals(0, sleepPeriodTotals(emptyList()).nights)
+    }
+
+    @Test fun `sleep balance compares only recorded nights with the configured target`() {
+        val period = DatePeriod(tuesday, wednesday)
+        val state = SleepUiState(dailyGoalHours = 8.0)
+        val missing = SleepDurationPoint(tuesday, 0.0)
+        val recorded = SleepDurationPoint(wednesday, 6.5)
+
+        val progress = sleepGoalProgress(state, period, listOf(missing, recorded))
+
+        assertEquals(-1.5, requireNotNull(progress.trackedNightBalanceHours()), 0.0)
+        assertNull(sleepGoalProgress(state, period, listOf(missing)).trackedNightBalanceHours())
     }
 }

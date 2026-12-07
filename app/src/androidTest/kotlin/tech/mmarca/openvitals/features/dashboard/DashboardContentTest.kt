@@ -112,6 +112,16 @@ class DashboardContentTest {
     }
 
     @Test
+    fun aSavedLayoutKeepsBodyEnergyInTheGrid() {
+        val order = listOf(DashboardWidgetId.STEPS, DashboardWidgetId.BODY_ENERGY)
+        setDashboard(widgets = order, placedWidgets = order.toSet())
+
+        composeRule.onAllNodesWithText(string(R.string.metric_steps)).onFirst().assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.body_energy_not_set_up)).assertExists()
+        composeRule.onNodeWithText(string(R.string.body_energy_calibration_title)).assertDoesNotExist()
+    }
+
+    @Test
     fun aWideTileSpansBothColumnsAndASmallOneFillsTheGapAboveIt() {
         // The saved order puts the wide tile second; the grid must draw the packer's cells:
         // DISTANCE and HYDRATION share the first row, SLEEP takes the whole second one.
@@ -239,6 +249,7 @@ class DashboardContentTest {
     private fun setDashboard(
         isEditing: Boolean = false,
         widgets: List<DashboardWidgetId> = dashboardFlowWidgetIds,
+        placedWidgets: Set<DashboardWidgetId> = emptySet(),
         sizes: Map<DashboardWidgetId, DashboardWidgetSize> = emptyMap(),
         onResizeWidget: (DashboardWidgetId, DashboardWidgetSize) -> Unit = { _, _ -> },
         data: DashboardData = dashboardFixtureData(),
@@ -261,6 +272,7 @@ class DashboardContentTest {
                     canGoForward = false,
                     isRefreshing = false,
                     dashboardWidgets = widgets,
+                    placedWidgetIds = placedWidgets,
                     isEditingDashboard = isEditing,
                     widgetSizes = sizes,
                     onResizeWidget = onResizeWidget,

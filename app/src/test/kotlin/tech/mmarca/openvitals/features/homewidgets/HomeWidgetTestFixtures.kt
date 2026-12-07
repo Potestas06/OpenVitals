@@ -52,7 +52,7 @@ internal fun bodyEnergyTimeline(
     startScore: Int = 70,
     charged: Int = 30,
     drained: Int = 12,
-    scores: List<Int> = emptyList(),
+    scores: List<Int> = listOf(startScore, currentScore),
 ): BodyEnergyTimeline =
     BodyEnergyTimeline(
         date = date,

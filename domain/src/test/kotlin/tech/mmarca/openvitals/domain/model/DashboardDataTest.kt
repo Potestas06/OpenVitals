@@ -2,9 +2,25 @@ package tech.mmarca.openvitals.domain.model
 
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
+import tech.mmarca.healthcalculations.insights.BodyEnergyInputSummary
+import tech.mmarca.healthcalculations.insights.BodyEnergyTimeline
 
 class DashboardDataTest {
+
+    @Test fun `a carried energy score is missing from the day's readiness inputs`() {
+        val date = LocalDate.of(2026, 1, 1)
+        val timeline = BodyEnergyTimeline.empty(
+            date = date,
+            reason = "No heart rate or sleep",
+            inputSummary = BodyEnergyInputSummary(previousEndScore = 73),
+        )
+        val data = DashboardData(date = date, bodyEnergyTimeline = timeline)
+
+        assertEquals(73, timeline.currentScore)
+        assertNull(data.toDaySignals().bodyEnergyTimeline)
+    }
 
     @Test fun `DashboardData optional readings default to null`() {
         val data = DashboardData(date = LocalDate.of(2026, 1, 1))

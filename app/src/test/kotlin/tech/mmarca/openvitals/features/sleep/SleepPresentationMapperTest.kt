@@ -119,6 +119,7 @@ class SleepPresentationMapperTest {
 
         assertEquals(7.0, display.durationPoints.single().hours, 0.01)
         assertEquals(8 * 3_600_000L, display.overviewSummary.timeInBedMs)
+        assertEquals(1, display.overviewSummary.nightsWithAwakeCoverage)
         assertEquals(3_600_000L, display.overviewSummary.awakeDurationMs)
     }
 
@@ -137,6 +138,34 @@ class SleepPresentationMapperTest {
         )
 
         assertEquals(8.5, display.durationPoints.single().hours, 1e-9)
+        assertEquals(0, display.overviewSummary.nightsWithAwakeCoverage)
+    }
+
+    @Test fun `awake average includes staged nights with zero awake and skips unstaged nights`() {
+        val uninterrupted = localNight(anchorDate, hours = 8.0)
+        val interrupted = localNight(anchorDate.minusDays(1), hours = 8.0)
+        val awakeStart = interrupted.endTime.minusSeconds(30 * 60L)
+        val unstaged = localNight(anchorDate.minusDays(2), hours = 8.0).copy(stages = emptyList())
+        val display = SleepPresentationMapper.build(
+            query = weekQuery,
+            sleepWindow = SleepWindow.Default,
+            sessions = listOf(
+                uninterrupted,
+                interrupted.copy(
+                    stages = listOf(
+                        SleepStage(interrupted.startTime, awakeStart, SleepStage.STAGE_LIGHT),
+                        SleepStage(awakeStart, interrupted.endTime, SleepStage.STAGE_AWAKE),
+                    ),
+                ),
+                unstaged,
+            ),
+            previousSessions = emptyList(),
+            baselineSessions = emptyList(),
+            crossDailyHrv = emptyList(),
+        )
+
+        assertEquals(2, display.overviewSummary.nightsWithAwakeCoverage)
+        assertEquals(15 * 60_000L, display.overviewSummary.awakeDurationMs)
     }
 
     @Test fun `asleep hours are zero when there is no night for the date`() {

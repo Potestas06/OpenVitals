@@ -47,7 +47,6 @@ import tech.mmarca.healthcalculations.insights.BodyEnergyTimeline
 import tech.mmarca.healthcalculations.insights.DailyReadinessGoalInputs
 import tech.mmarca.healthcalculations.insights.DailyReadinessInsight
 import tech.mmarca.healthcalculations.insights.MetricDailyGoalKey
-import tech.mmarca.healthcalculations.insights.ReadinessState
 import tech.mmarca.healthcalculations.insights.calculateDailyReadiness
 import tech.mmarca.healthcalculations.model.DatePeriod
 import tech.mmarca.openvitals.R
@@ -59,8 +58,12 @@ import tech.mmarca.openvitals.domain.model.DashboardData
 import tech.mmarca.openvitals.domain.model.DashboardMetric
 import tech.mmarca.openvitals.domain.model.DashboardQuery
 import tech.mmarca.openvitals.domain.model.RefreshMode
+import tech.mmarca.openvitals.domain.model.hasUsableScore
 import tech.mmarca.openvitals.domain.model.toDaySignals
 import tech.mmarca.openvitals.features.dashboard.DashboardWidgetId
+import tech.mmarca.openvitals.features.readiness.ReadinessConfidenceText
+import tech.mmarca.openvitals.features.readiness.canRecommendActivity
+import tech.mmarca.openvitals.features.readiness.hasReadinessSignals
 import tech.mmarca.openvitals.navigation.Screen
 
 class HomeDailyReadinessWidget : GlanceAppWidget() {
@@ -180,7 +183,7 @@ internal fun bodyEnergySnapshotToWrite(
     timeline: BodyEnergyTimeline?,
     previous: HomeMetricWidgetSnapshot?,
 ): HomeMetricWidgetSnapshot? {
-    if (timeline == null) return candidate
+    if (timeline == null || !timeline.hasUsableScore) return candidate
     if (timeline.inputSummary.seedSource == BodyEnergySeedSource.CARRIED_OVER) return candidate
     if (previous == null) return candidate
     if (previous.route != candidate.route) return candidate
@@ -533,21 +536,23 @@ internal fun buildDailyReadinessSnapshot(
     val title = context.getString(R.string.screen_daily_readiness)
     // The readiness verdict lives on the Body Energy screen.
     val route = Screen.BodyEnergyDetails.createRoute(date.toString())
-    if (insight == null || insight.state == ReadinessState.UNKNOWN) {
+    if (insight == null || !insight.hasReadinessSignals) {
         return fallbackStatusSnapshot(context, title, route)
     }
     return HomeMetricWidgetSnapshot(
         title = title,
         value = insight.score.toString(),
         unit = "",
-        subtitle = insight.statusTitle,
+        subtitle = insight.widgetSubtitle(context),
         route = route,
-        rows = listOf(
-            HomeMetricWidgetRow(
+        rows = if (insight.canRecommendActivity) {
+            listOf(HomeMetricWidgetRow(
                 label = context.getString(R.string.dashboard_readiness_recommended),
                 value = insight.recommendation,
-            )
-        ),
+            ))
+        } else {
+            emptyList()
+        },
     )
 }
 
@@ -556,35 +561,13 @@ internal fun buildBodyEnergySnapshot(
     context: Context,
     timeline: BodyEnergyTimeline?,
     date: LocalDate = LocalDate.now(),
-): HomeMetricWidgetSnapshot {
-    val title = context.getString(R.string.screen_body_energy)
-    val route = Screen.BodyEnergyDetails.createRoute(date.toString())
-    if (timeline == null) {
-        return fallbackStatusSnapshot(context, title, route)
-    }
-    return HomeMetricWidgetSnapshot(
-        title = title,
-        value = timeline.currentScore.toString(),
-        unit = "",
-        subtitle = bodyEnergyStatus(context, timeline.currentScore),
-        route = route,
-        series = homeWidgetSeries(timeline.points.map { it.score }),
-        rows = listOf(
-            HomeMetricWidgetRow(
-                label = context.getString(R.string.body_energy_timeline_start),
-                value = timeline.startScore.toString(),
-            ),
-            HomeMetricWidgetRow(
-                label = context.getString(R.string.body_energy_timeline_charged),
-                value = "+${timeline.charged}",
-            ),
-            HomeMetricWidgetRow(
-                label = context.getString(R.string.body_energy_timeline_drained),
-                value = "-${timeline.drained}",
-            ),
-        ),
-    )
-}
+): HomeMetricWidgetSnapshot = buildBodyEnergyMetricSnapshot(
+    context = context,
+    timeline = timeline,
+    title = context.getString(R.string.screen_body_energy),
+    route = Screen.BodyEnergyDetails.createRoute(date.toString()),
+    includeSeries = true,
+)
 
 /**
  * Thins [values] to at most [MaxHomeWidgetSeriesPoints], evenly. The last
@@ -624,7 +607,7 @@ internal fun buildTodayVitalsSnapshot(
 ): HomeMetricWidgetSnapshot {
     val dashboardResult = HomeDashboardWidgetResult(data = data, unitFormatter = unitFormatter)
     val rows = buildList {
-        if (readinessInsight != null && readinessInsight.state != ReadinessState.UNKNOWN) {
+        if (readinessInsight != null && readinessInsight.hasReadinessSignals) {
             add(readinessRow(context, readinessInsight))
         }
         add(bodyEnergyRow(context, bodyEnergyTimeline))
@@ -737,19 +720,18 @@ private fun HomeDashboardWidgetResult.row(
     )
 }
 
-private fun readinessRow(context: Context, insight: DailyReadinessInsight?): HomeMetricWidgetRow =
-    if (insight == null || insight.state == ReadinessState.UNKNOWN) {
-        fallbackRow(context, context.getString(R.string.screen_daily_readiness))
-    } else {
-        HomeMetricWidgetRow(
-            label = context.getString(R.string.screen_daily_readiness),
-            value = insight.score.toString(),
-            subtitle = insight.statusTitle,
-        )
-    }
+private fun DailyReadinessInsight.widgetSubtitle(context: Context): String =
+    if (canRecommendActivity) statusTitle else context.getString(ReadinessConfidenceText.labelRes(confidence))
+
+private fun readinessRow(context: Context, insight: DailyReadinessInsight): HomeMetricWidgetRow =
+    HomeMetricWidgetRow(
+        label = context.getString(R.string.dashboard_readiness_score),
+        value = insight.score.toString(),
+        subtitle = insight.widgetSubtitle(context),
+    )
 
 private fun bodyEnergyRow(context: Context, timeline: BodyEnergyTimeline?): HomeMetricWidgetRow =
-    if (timeline == null) {
+    if (timeline == null || !timeline.hasUsableScore) {
         fallbackRow(context, context.getString(R.string.screen_body_energy))
     } else {
         HomeMetricWidgetRow(
@@ -808,14 +790,6 @@ private fun HomeMetricWidgetSnapshot.displayValue(): String =
         value
     } else {
         "$value $unit"
-    }
-
-private fun bodyEnergyStatus(context: Context, score: Int): String =
-    when {
-        score >= 80 -> context.getString(R.string.home_widget_body_energy_charged)
-        score >= 60 -> context.getString(R.string.home_widget_body_energy_steady)
-        score >= 40 -> context.getString(R.string.home_widget_body_energy_limited)
-        else -> context.getString(R.string.home_widget_body_energy_low)
     }
 
 private fun PreferencesRepository.homeReadinessGoals(): DailyReadinessGoalInputs =

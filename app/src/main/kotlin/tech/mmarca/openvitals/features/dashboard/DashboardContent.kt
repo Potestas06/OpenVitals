@@ -24,6 +24,9 @@ import tech.mmarca.openvitals.domain.model.DashboardData
 import tech.mmarca.openvitals.domain.preferences.DashboardWidgetSize
 import tech.mmarca.healthcalculations.model.ExerciseData
 import tech.mmarca.openvitals.features.activity.DeleteActivityConfirmationDialog
+import androidx.compose.ui.res.stringResource
+import tech.mmarca.openvitals.R
+import tech.mmarca.openvitals.ui.components.SectionHeader
 import tech.mmarca.openvitals.ui.components.DayNavigator
 import tech.mmarca.openvitals.ui.components.HealthConnectSyncStatusBanner
 import java.time.LocalDate
@@ -163,6 +166,13 @@ internal fun DashboardContent(
             sizes = widgetSizes,
         )
     }
+    val recoveryIds = if (isEditingDashboard || !sortEmptyTilesLast || placedWidgetIds.isNotEmpty()) {
+        emptyList()
+    } else {
+        listOf(DashboardWidgetId.BODY_ENERGY, DashboardWidgetId.SLEEP)
+            .filter { it in visibleIds && it !in widgetSizes && it in widgetDisplay.widgets }
+    }
+    val gridIds = visibleIds - recoveryIds.toSet()
     val hiddenSpecs = remember(isEditingDashboard, specs, visibleIds) {
         val trayIds = dashboardTrayWidgetIds(
             specIds = specs.map { it.id },
@@ -173,6 +183,20 @@ internal fun DashboardContent(
     }
     var activityPendingDelete by remember { mutableStateOf<ExerciseData?>(null) }
     val sizeSheet = rememberDashboardWidgetSizeSheetState(widgetSizes, onResizeWidget)
+
+    val quickActions: @Composable () -> Unit = {
+        DashboardQuickActions(
+            isEditingDashboard = isEditingDashboard,
+            onOpenLog = onOpenLog,
+            onStartActivity = onStartActivity,
+            onToggleDashboardEdit = onToggleDashboardEdit,
+            modifier = Modifier.padding(
+                start = DashboardScreenPadding,
+                end = DashboardScreenPadding,
+                top = DashboardQuickActionsTopPadding,
+            ),
+        )
+    }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -220,11 +244,32 @@ internal fun DashboardContent(
                     )
                 }
 
+                if (recoveryIds.isNotEmpty()) {
+                    item(key = "recovery_overview") {
+                        DashboardRecoveryOverview(
+                            energy = widgetDisplay.widgets[DashboardWidgetId.BODY_ENERGY]
+                                ?.takeIf { DashboardWidgetId.BODY_ENERGY in recoveryIds },
+                            sleep = widgetDisplay.widgets[DashboardWidgetId.SLEEP]
+                                ?.takeIf { DashboardWidgetId.SLEEP in recoveryIds },
+                            timeline = data.bodyEnergyTimeline,
+                            unitFormatter = unitFormatter,
+                            onOpenMetric = onOpenMetric,
+                            modifier = Modifier.padding(horizontal = DashboardScreenPadding, vertical = 8.dp),
+                        )
+                    }
+                    item(key = "recovery_actions") { quickActions() }
+                    if (gridIds.isNotEmpty()) {
+                        item(key = "metrics_heading") {
+                            SectionHeader(stringResource(R.string.report_metrics_section_title))
+                        }
+                    }
+                }
+
                 item(key = "widgets") {
                     // Reveal animations play once per day on display.
                     key(data.date) {
                         DashboardWidgetCarousel(
-                            visibleIds = visibleIds,
+                            visibleIds = gridIds,
                             specsById = specsById,
                             isEditingDashboard = isEditingDashboard,
                             onMoveWidgetToTarget = onMoveWidgetToTarget,
@@ -237,18 +282,9 @@ internal fun DashboardContent(
                             revealWidgetId = sizeSheet.revealWidgetId,
                             onWidgetRevealed = sizeSheet::revealed,
                             actionContent = {
-                                DashboardQuickActions(
-                                    isEditingDashboard = isEditingDashboard,
-                                    onOpenLog = onOpenLog,
-                                    onStartActivity = onStartActivity,
-                                    onToggleDashboardEdit = onToggleDashboardEdit,
-                                    // 14dp under the rings; the divider carries its own air.
-                                    modifier = Modifier.padding(
-                                        start = DashboardScreenPadding,
-                                        end = DashboardScreenPadding,
-                                        top = DashboardQuickActionsTopPadding,
-                                    ),
-                                )
+                                if (recoveryIds.isEmpty()) {
+                                    quickActions()
+                                }
                             },
                             hiddenContent = {
                                 if (isEditingDashboard) {

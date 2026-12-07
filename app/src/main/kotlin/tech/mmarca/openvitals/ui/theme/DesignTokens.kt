@@ -17,8 +17,7 @@ object Spacing {
 }
 
 /**
- * Corner radii. [sm] and [md] are both 12dp today; both names exist so they
- * can diverge later. Prefer `MaterialTheme.shapes` where a component takes one.
+ * Corner radii for controls and surfaces. Prefer `MaterialTheme.shapes` where a component takes one.
  */
 object Radii {
     /** Progress fills, tiny chips. */
@@ -28,7 +27,7 @@ object Radii {
     val sm: Dp = 12.dp
 
     /** The default card corner. */
-    val md: Dp = 12.dp
+    val md: Dp = 16.dp
 
     /** Segmented pills, selectors. */
     val lg: Dp = 24.dp

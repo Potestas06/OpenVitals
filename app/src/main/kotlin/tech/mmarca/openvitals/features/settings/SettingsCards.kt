@@ -169,10 +169,11 @@ internal fun SettingsCategoryCard(
     /** A live line in place of the section's fixed summary (OpenWatch's status). */
     summary: String? = null,
 ) {
+    val colors = MaterialTheme.colorScheme
     OpenVitalsCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-
+        containerColor = if (section == SettingsSection.RECOVERY) colors.primaryContainer else colors.surfaceContainerLow,
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

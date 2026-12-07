@@ -15,6 +15,7 @@ import tech.mmarca.healthcalculations.model.DailySleepDuration
 import tech.mmarca.healthcalculations.model.AwakeStageTypes
 import tech.mmarca.healthcalculations.model.CoreStageTypes
 import tech.mmarca.healthcalculations.model.SleepData
+import tech.mmarca.healthcalculations.model.sleepSessionHasReliableStages
 import tech.mmarca.healthcalculations.model.SleepStage
 import tech.mmarca.healthcalculations.model.SleepNapGap
 import tech.mmarca.healthcalculations.model.combineNightStages
@@ -204,6 +205,14 @@ fun List<SleepOverviewDay>.toSleepScheduleDays(): List<SleepScheduleDay> = map {
 
 fun List<SleepOverviewDay>.toSleepOverviewSummary(): SleepOverviewSummary {
     val nights = filter { it.sleepDurationMs > 0L }
+    val nightsWithAwakeCoverage = nights.filter { day ->
+        day.nightSessions.all { session ->
+            sleepSessionHasReliableStages(session) && session.stages.any { stage ->
+                stage.stageType in AwakeStageTypes || stage.stageType == SleepStage.STAGE_LIGHT ||
+                    stage.stageType == SleepStage.STAGE_DEEP || stage.stageType == SleepStage.STAGE_REM
+            }
+        }
+    }
     val scoredDays = filter { it.sleepScore.confidence != SleepScoreConfidence.NO_DATA }
     val mainSessions = nights.mapNotNull { it.mainSleepSession }
     val averageByNight = size > 1
@@ -220,7 +229,10 @@ fun List<SleepOverviewDay>.toSleepOverviewSummary(): SleepOverviewSummary {
         sleepDurationMs = durationSource.averageDurationMs { it.sleepDurationMs },
         timeInBedMs = durationSource.averageDurationMs { it.timeInBedMs },
         schedule = mainSessions.averageSchedule(),
-        awakeDurationMs = durationSource.averageDurationMs { it.awakeDurationMs },
+        awakeDurationMs = if (nightsWithAwakeCoverage.isEmpty()) 0L else {
+            nightsWithAwakeCoverage.map { it.awakeDurationMs }.average().roundToLong()
+        },
+        nightsWithAwakeCoverage = nightsWithAwakeCoverage.size,
         outOfBedDurationMs = durationSource.averageDurationMs { it.outOfBedDurationMs },
         remDurationMs = durationSource.averageDurationMs { it.remDurationMs },
         coreDurationMs = durationSource.averageDurationMs { it.coreDurationMs },

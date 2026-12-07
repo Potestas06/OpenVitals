@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.BatteryChargingFull
@@ -40,13 +39,11 @@ import tech.mmarca.healthcalculations.insights.DailyReadinessInsight
 import tech.mmarca.healthcalculations.insights.ReadinessConfidence
 import tech.mmarca.healthcalculations.insights.ReadinessFactorImpact
 import tech.mmarca.healthcalculations.insights.ReadinessFactorKind
-import tech.mmarca.healthcalculations.insights.ReadinessState
 import tech.mmarca.openvitals.ui.components.DataSourceEducationItem
 import tech.mmarca.openvitals.ui.components.OpenVitalsCard
 import tech.mmarca.openvitals.ui.theme.HeartColor
 import tech.mmarca.openvitals.ui.theme.MindfulnessColor
 import tech.mmarca.openvitals.ui.theme.SleepColor
-import tech.mmarca.openvitals.ui.theme.VitalsColor
 import tech.mmarca.openvitals.ui.theme.WorkoutColor
 
 /** The day's readiness verdict. [onOpenBodyEnergyDetails] is null inside the Body Energy screen. */
@@ -58,9 +55,11 @@ internal fun DailyReadinessPanel(
     modifier: Modifier = Modifier,
     onOpenBodyEnergyDetails: (() -> Unit)? = null,
 ) {
-    val accentColor = readinessAccentColor(insight.state)
+    val colors = MaterialTheme.colorScheme
     OpenVitalsCard(
         modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = colors.surfaceContainerLow,
     ) {
         Column(
             modifier = Modifier
@@ -68,57 +67,32 @@ internal fun DailyReadinessPanel(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(accentColor.copy(alpha = 0.16f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.SelfImprovement,
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(21.dp),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.dashboard_readiness_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = confidenceText(insight.confidence, insight.confidenceReason),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                DailyReadinessScore(score = insight.score, accentColor = accentColor)
-            }
-
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = insight.statusTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = accentColor,
+                    text = stringResource(R.string.dashboard_readiness_title),
+                    style = MaterialTheme.typography.titleMedium,
                 )
+                if (insight.canRecommendActivity) {
+                    Text(
+                        text = insight.suggestedWorkout,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = colors.onSurface,
+                    )
+                }
                 Text(
-                    text = insight.recommendation,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    text = confidenceText(insight.confidence, insight.confidenceReason),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
                 )
                 Text(
                     text = insight.explanation,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.onSurface,
                 )
             }
+
+            DailyReadinessFactors(factors = insight.factors.take(5))
+            HorizontalDivider(color = colors.outlineVariant)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -127,8 +101,7 @@ internal fun DailyReadinessPanel(
                 onOpenBodyEnergyDetails?.let { onOpen ->
                     DailyReadinessMetric(
                         label = stringResource(R.string.dashboard_readiness_body_energy),
-                        // The measured battery, so this number and the engine's agree.
-                        value = "${insight.bodyEnergyScore}/100",
+                        value = if (insight.hasReadinessSignals) "${insight.bodyEnergyScore}/100" else stringResource(R.string.no_data),
                         icon = Icons.Outlined.BatteryChargingFull,
                         color = HeartColor,
                         onClick = onOpen,
@@ -137,7 +110,7 @@ internal fun DailyReadinessPanel(
                 }
                 DailyReadinessMetric(
                     label = stringResource(R.string.dashboard_readiness_training),
-                    value = "${insight.trainingReadinessScore}/100",
+                    value = if (insight.hasReadinessSignals) "${insight.trainingReadinessScore}/100" else stringResource(R.string.no_data),
                     icon = Icons.Outlined.FitnessCenter,
                     color = WorkoutColor,
                     onClick = onOpenTrainingReadinessDetails,
@@ -160,46 +133,10 @@ internal fun DailyReadinessPanel(
                 onClick = onOpenStressDetails,
             )
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-
-            DailyReadinessGuidanceRow(
-                label = stringResource(R.string.dashboard_readiness_recommended),
-                value = insight.suggestedWorkout,
-                icon = Icons.AutoMirrored.Outlined.DirectionsRun,
-                color = accentColor,
-            )
-            DailyReadinessGuidanceRow(
-                label = stringResource(R.string.dashboard_readiness_avoid),
-                value = insight.avoid,
-                icon = Icons.Outlined.Close,
-                color = MaterialTheme.colorScheme.error,
-            )
-            DailyReadinessGuidanceRow(
-                label = stringResource(R.string.dashboard_readiness_alternative),
-                value = insight.alternative,
-                icon = Icons.Outlined.SelfImprovement,
-                color = MindfulnessColor,
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                DailyReadinessInlineInfo(
-                    label = stringResource(R.string.dashboard_readiness_strain),
-                    value = listOfNotNull(insight.strainTarget, insight.currentStrain)
-                        .joinToString(separator = " · "),
-                )
-                DailyReadinessInlineInfo(
-                    label = stringResource(R.string.dashboard_readiness_goal),
-                    value = insight.adaptiveGoal,
-                )
-                if (insight.recoveryModeSuggested) {
-                    DailyReadinessInlineInfo(
-                        label = stringResource(R.string.dashboard_readiness_recovery_mode),
-                        value = stringResource(R.string.dashboard_readiness_recovery_mode_body),
-                    )
-                }
+            if (insight.canRecommendActivity) {
+                HorizontalDivider(color = colors.outlineVariant)
+                ReadinessGuidanceDetails(insight)
             }
-
-            DailyReadinessFactors(factors = insight.factors.take(5))
 
             DataSourceEducationItem()
         }
@@ -207,25 +144,38 @@ internal fun DailyReadinessPanel(
 }
 
 @Composable
-private fun DailyReadinessScore(
-    score: Int,
-    accentColor: Color,
-) {
-    Column(
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.dashboard_readiness_score),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun ReadinessGuidanceDetails(insight: DailyReadinessInsight) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DailyReadinessGuidanceRow(
+            label = stringResource(R.string.dashboard_readiness_avoid),
+            value = insight.avoid,
+            icon = Icons.Outlined.Close,
+            color = MaterialTheme.colorScheme.error,
         )
-        Text(
-            text = "$score/100",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = accentColor,
+        DailyReadinessGuidanceRow(
+            label = stringResource(R.string.dashboard_readiness_alternative),
+            value = insight.alternative,
+            icon = Icons.Outlined.SelfImprovement,
+            color = MindfulnessColor,
         )
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            DailyReadinessInlineInfo(
+                label = stringResource(R.string.dashboard_readiness_strain),
+                value = listOfNotNull(insight.strainTarget, insight.currentStrain)
+                    .joinToString(separator = " · "),
+            )
+            DailyReadinessInlineInfo(
+                label = stringResource(R.string.dashboard_readiness_goal),
+                value = insight.adaptiveGoal,
+            )
+            if (insight.recoveryModeSuggested) {
+                DailyReadinessInlineInfo(
+                    label = stringResource(R.string.dashboard_readiness_recovery_mode),
+                    value = stringResource(R.string.dashboard_readiness_recovery_mode_body),
+                )
+            }
+        }
     }
 }
 
@@ -461,16 +411,6 @@ private fun stressValue(insight: DailyReadinessInsight): String {
     val score = stress.score?.let { " · $it/100" }.orEmpty()
     return "${stress.label}$score · ${stress.summary}"
 }
-
-@Composable
-private fun readinessAccentColor(state: ReadinessState): Color =
-    when (state) {
-        ReadinessState.READY -> WorkoutColor
-        ReadinessState.MODERATE -> HeartColor
-        ReadinessState.RECOVER -> SleepColor
-        ReadinessState.REST -> VitalsColor
-        ReadinessState.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
 
 @Composable
 private fun factorImpactColor(impact: ReadinessFactorImpact): Color =

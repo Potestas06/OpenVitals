@@ -49,7 +49,6 @@ import tech.mmarca.openvitals.ui.components.BodyProfilePrompt
 import tech.mmarca.openvitals.ui.components.ErrorMessage
 import tech.mmarca.openvitals.ui.components.MetricDetailScaffold
 import tech.mmarca.openvitals.ui.components.OpenVitalsCard
-import tech.mmarca.openvitals.ui.components.OpenVitalsCardStyle
 import tech.mmarca.openvitals.ui.components.ReferenceLinkButton
 import tech.mmarca.openvitals.ui.components.WithHealthConnectFeatureScreen
 
@@ -203,14 +202,13 @@ internal fun BodyEnergyCard(
     display: BodyEnergyDisplayState,
     modifier: Modifier = Modifier,
 ) {
-    val accentColor = bodyEnergyColor(display.timeline?.currentScore)
     OpenVitalsCard(
         modifier = modifier.fillMaxWidth(),
-        style = OpenVitalsCardStyle.Accent,
-        accentColor = accentColor,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            BodyEnergySummaryContent(timeline = display.timeline, accentColor = accentColor)
+            BodyEnergySummaryContent(display)
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             BodyEnergyTimelineContent(display = display)
         }
@@ -219,9 +217,11 @@ internal fun BodyEnergyCard(
 
 @Composable
 private fun BodyEnergySummaryContent(
-    timeline: BodyEnergyTimeline?,
-    accentColor: Color,
+    display: BodyEnergyDisplayState,
 ) {
+    val timeline = display.timeline
+    val scoredDay = timeline?.takeUnless { display.isEmpty }
+    val accentColor = MaterialTheme.colorScheme.primary
     Column(
         modifier = Modifier.padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -250,10 +250,9 @@ private fun BodyEnergySummaryContent(
                 )
             }
             Text(
-                text = timeline?.currentScore?.toString() ?: "--",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = accentColor,
+                text = scoredDay?.let { "${it.currentScore}/100" } ?: "—",
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
         Row(
@@ -262,17 +261,17 @@ private fun BodyEnergySummaryContent(
         ) {
             BodyEnergyStat(
                 label = stringResource(R.string.body_energy_timeline_start),
-                value = timeline?.startScore?.toString() ?: "--",
+                value = scoredDay?.startScore?.toString() ?: "—",
                 modifier = Modifier.weight(1f),
             )
             BodyEnergyStat(
                 label = stringResource(R.string.body_energy_timeline_charged),
-                value = "+${timeline?.charged ?: 0}",
+                value = scoredDay?.let { "+${it.charged}" } ?: "—",
                 modifier = Modifier.weight(1f),
             )
             BodyEnergyStat(
                 label = stringResource(R.string.body_energy_timeline_drained),
-                value = "-${timeline?.drained ?: 0}",
+                value = scoredDay?.let { "−${it.drained}" } ?: "—",
                 modifier = Modifier.weight(1f),
             )
         }
@@ -576,16 +575,6 @@ private fun BodyEnergyStat(
 }
 
 @Composable
-private fun bodyEnergyColor(score: Int?): Color =
-    when {
-        score == null -> MaterialTheme.colorScheme.onSurfaceVariant
-        score >= 80 -> MaterialTheme.colorScheme.primary
-        score >= 60 -> MaterialTheme.colorScheme.tertiary
-        score >= 40 -> MaterialTheme.colorScheme.secondary
-        else -> MaterialTheme.colorScheme.error
-    }
-
-@Composable
 private fun inputStatusColor(status: BodyEnergyInputStatus): Color =
     when (status) {
         BodyEnergyInputStatus.AVAILABLE -> MaterialTheme.colorScheme.primary
@@ -689,7 +678,7 @@ private fun calibrationModeLabel(value: String?): String {
 
 /** The confidence chip, through the string catalog. */
 @StringRes
-private fun confidenceLabelRes(confidence: BodyEnergyConfidence): Int =
+internal fun confidenceLabelRes(confidence: BodyEnergyConfidence): Int =
     when (confidence) {
         BodyEnergyConfidence.HIGH -> R.string.body_energy_confidence_high
         BodyEnergyConfidence.MEDIUM -> R.string.body_energy_confidence_medium

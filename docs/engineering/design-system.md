@@ -29,36 +29,32 @@ tests below assert the ladder rather than re-deriving it.
 
 Two unit tests keep this honest, and both run in `verifyCi`:
 
-- `DesignSystemConformanceTest` — the scales, step by step, including the
-  duplicates and deviations that are deliberate.
+- `DesignSystemConformanceTest` checks the app's spacing, shape, typography
+  and motion scales.
 - `MetricAccentContrastTest` — **measures** WCAG contrast rather than pinning
   hex values, because a test that pinned hex would pass just as happily on a
   palette someone had brightened.
 
-## Deliberate deviations from Material 3
+## Typography and shape
 
-Both are recorded in the golden's audit as decisions, not drift, and both are
-pinned by test so a later "align with Material" sweep has to argue with them:
-
-- **Heavier headline and title weights** (headlineLarge Bold vs M3's Normal,
-  titleLarge SemiBold vs Normal). The brand is numbers-first with big bold
-  numerals.
-- **`Radii.sm` and `Radii.md` both measure 12dp.** The app does not distinguish
-  an input corner from a card corner. Two names so they can diverge later
-  without touching every call site — not a duplication to tidy away.
+- **Metric figures.** The energy and sleep summaries use 48sp medium-weight
+  tabular numerals. A changing value keeps its digit widths. Large headlines
+  and large titles use semibold.
+- **Corner radii.** Inputs use `Radii.sm` (12dp), standard cards use `Radii.md`
+  (16dp), and the recovery overview uses `Radii.xl` (32dp).
 
 ## The metric accents are an accessibility floor, not a palette
 
 The seventeen accents are drawn as chart strokes, icons and small indicators, so
 WCAG 1.4.11's **3:1 for graphical objects** binds — against *both* static
-surfaces, light `#FCFCFF` and dark `#1A1C1E`. Dynamic colour re-tints the chrome
+surfaces, light `#F7F8F3` and dark `#101A1D`. Dynamic colour re-tints the chrome
 but leaves the accents fixed, so the static surfaces stay the constraint; AMOLED
 only ever increases contrast.
 
 This app shipped the stock Material-500 swatches until 2026-08-04. Measured
 against its own surfaces, **eight of sixteen fell below 3:1**, floors/amber
-worst at **1.59:1**. The audited palette clears 3:1 on both, worst case 3.09 —
-which is very little headroom.
+worst at **1.59:1**. On the current surfaces the lowest ratio is **3.05:1**,
+for the nutrition accent on the light surface.
 
 **Never brighten an accent without re-measuring against both surfaces.** Making
 one "pop" is the exact regression the palette was built to fix.

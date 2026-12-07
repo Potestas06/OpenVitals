@@ -64,22 +64,12 @@ class DesignSystemConformanceTest {
     // Shape.
 
     @Test
-    fun `the card corner is 12dp`() {
-        // Finding F10: OpenVitals cards draw a 12dp corner. The old 16 never matched a shipped pixel.
-        assertThat(Radii.md).isEqualTo(12.dp)
-    }
-
-    @Test
-    fun `the radius scale matches, including the deliberate duplicate`() {
+    fun `corner radii distinguish controls and cards`() {
         assertThat(Radii.xs).isEqualTo(8.dp)
         assertThat(Radii.sm).isEqualTo(12.dp)
-        assertThat(Radii.md).isEqualTo(12.dp)
+        assertThat(Radii.md).isEqualTo(16.dp)
         assertThat(Radii.lg).isEqualTo(24.dp)
         assertThat(Radii.xl).isEqualTo(32.dp)
-        // sm and md coincide on purpose. Two names so they can diverge later; do not fold them.
-        assertWithMessage("sm and md are documented as coinciding")
-            .that(Radii.sm)
-            .isEqualTo(Radii.md)
     }
 
     // Typography.
@@ -102,9 +92,9 @@ class DesignSystemConformanceTest {
     }
 
     @Test
-    fun `the heavier headline and title weights are kept`() {
-        // Finding F4.1: heavier than M3 on purpose, the brand is numbers-first.
-        assertThat(AppTypography.headlineLarge.fontWeight?.weight).isEqualTo(700)
+    fun `the display and headline weights establish a visual hierarchy`() {
+        assertThat(AppTypography.displayMedium.fontWeight?.weight).isEqualTo(500)
+        assertThat(AppTypography.headlineLarge.fontWeight?.weight).isEqualTo(600)
         assertThat(AppTypography.headlineMedium.fontWeight?.weight).isEqualTo(600)
         assertThat(AppTypography.titleLarge.fontWeight?.weight).isEqualTo(600)
     }
@@ -112,6 +102,7 @@ class DesignSystemConformanceTest {
     @Test
     fun `the metric headline uses tabular figures`() {
         // A counter that changes width as it counts is what a numbers-first dashboard cannot do.
+        assertThat(AppTypography.displayMedium.fontFeatureSettings).isEqualTo("tnum")
         assertThat(AppTypography.headlineMedium.fontFeatureSettings).isEqualTo("tnum")
     }
 

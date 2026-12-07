@@ -23,10 +23,18 @@ private fun TextStyle.withFullLineHeight(): TextStyle = copy(
 )
 
 val AppTypography = Typography(
+    displayMedium = TextStyle(
+        fontWeight = FontWeight.Medium,
+        fontSize = 48.sp,
+        lineHeight = 54.sp,
+        letterSpacing = (-1.5).sp,
+        fontFeatureSettings = "tnum",
+    ).withFullLineHeight(),
     headlineLarge = TextStyle(
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 32.sp,
-        lineHeight = 40.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-0.65).sp,
     ).withFullLineHeight(),
     headlineMedium = TextStyle(
         fontWeight = FontWeight.SemiBold,

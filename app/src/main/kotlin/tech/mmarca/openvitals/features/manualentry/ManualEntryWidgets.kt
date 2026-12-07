@@ -69,7 +69,6 @@ import tech.mmarca.openvitals.features.manualentry.vitals.icon
 import tech.mmarca.openvitals.features.manualentry.vitals.titleRes
 import tech.mmarca.openvitals.ui.components.AutoResizeText
 import tech.mmarca.openvitals.ui.components.OpenVitalsCard
-import tech.mmarca.openvitals.ui.components.OpenVitalsCardStyle
 import tech.mmarca.openvitals.ui.components.OpenVitalsOutlinedButton
 import tech.mmarca.openvitals.ui.components.SectionHeader
 import tech.mmarca.openvitals.ui.theme.HydrationColor
@@ -487,17 +486,9 @@ internal fun ManualEntryMetricTile(
     onClick: (() -> Unit)? = null,
 ) {
     OpenVitalsCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(onClick = onClick)
-                } else {
-                    Modifier
-                }
-            ),
-        style = OpenVitalsCardStyle.Accent,
-        accentColor = accentColor,
+        modifier = modifier.fillMaxWidth(),
+        onClick = onClick,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
             modifier = Modifier
@@ -508,13 +499,13 @@ internal fun ManualEntryMetricTile(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = accentColor.copy(alpha = 0.75f),
+                tint = accentColor,
                 modifier = Modifier.size(ManualEntryTileIconSize),
             )
             AutoResizeText(
                 text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
             )
         }

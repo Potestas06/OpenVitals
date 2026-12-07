@@ -1,8 +1,16 @@
 package tech.mmarca.openvitals.features.readiness
 
 import androidx.annotation.StringRes
+import tech.mmarca.healthcalculations.insights.DailyReadinessInsight
 import tech.mmarca.healthcalculations.insights.ReadinessConfidence
+import tech.mmarca.healthcalculations.insights.ReadinessState
 import tech.mmarca.openvitals.R
+
+internal val DailyReadinessInsight.hasReadinessSignals: Boolean
+    get() = state != ReadinessState.UNKNOWN
+
+internal val DailyReadinessInsight.canRecommendActivity: Boolean
+    get() = hasReadinessSignals && confidence != ReadinessConfidence.LOW
 
 /**
  * The two halves of the readiness confidence line, as resource ids, so the

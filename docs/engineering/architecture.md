@@ -467,6 +467,11 @@ The dashboard should stay summary-first. It should not become a second copy of d
 
 #### Tile sizes and layout
 
+On the default dashboard, visible Body Energy and Sleep widgets share a
+recovery overview above the quick actions and remaining grid. It reads the
+selected day's existing dashboard data. Edit mode exposes the individual
+widgets in the grid, where the user can move, resize or hide them.
+
 The grid is two columns: a top block of two rows, then pages of three rows the user swipes through. Each tile has a `DashboardWidgetSize` (`domain/preferences`): `SMALL` 1x1, `TALL` 1x2, `WIDE` 2x1 or `LARGE` 2x2. `DashboardWidgetSizes.kt` holds the per-tile rules: `defaultSize()` (the steps and weekly cardio load rings are tall, the rest small) and `allowedSizes()`. The two cardio load ids are one metric in two looks and share the sizes out, the ring taking the two-row ones and the pill the one-row ones.
 
 The size is the variant. A tile two rows tall draws the goal ring when it has progress to show; any other tile draws the pill. There is no separate style.

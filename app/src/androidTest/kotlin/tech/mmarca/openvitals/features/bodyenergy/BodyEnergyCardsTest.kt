@@ -40,9 +40,9 @@ class BodyEnergyCardsTest {
         }
 
         composeRule.onNodeWithText(string(R.string.screen_body_energy)).assertIsDisplayed()
-        composeRule.onAllNodesWithText("62").onFirst().assertIsDisplayed()
+        composeRule.onNodeWithText("62/100").assertIsDisplayed()
         composeRule.onNodeWithText("+14").assertIsDisplayed()
-        composeRule.onNodeWithText("-2").assertIsDisplayed()
+        composeRule.onNodeWithText("−2").assertIsDisplayed()
         composeRule
             .onNodeWithText(string(R.string.body_energy_timeline_day_title))
             .performScrollTo()
@@ -57,7 +57,7 @@ class BodyEnergyCardsTest {
         // The score must read as absent, not as a measured nought.
         setContent { BodyEnergyCard(display = NO_TIMELINE.toBodyEnergyDisplayState()) }
 
-        composeRule.onAllNodesWithText("--").onFirst().assertIsDisplayed()
+        composeRule.onAllNodesWithText("—").onFirst().assertIsDisplayed()
         composeRule
             .onNodeWithText(string(R.string.body_energy_confidence_no_data))
             .performScrollTo()
@@ -71,8 +71,7 @@ class BodyEnergyCardsTest {
 
     @Test
     fun aDayWithNothingToComputeFromStillNamesItsScoreAsUncomputed() {
-        // A day the model could not compute still carries yesterday's score. The confidence line
-        // is the only thing separating it from a measured 50.
+        // The model keeps its seed for the next day. Explain the missing input and hide that seed.
         setContent {
             BodyEnergyCard(
                 display = BodyEnergyTimeline
@@ -89,6 +88,7 @@ class BodyEnergyCardsTest {
             )
         }
 
+        composeRule.onNodeWithText("50/100").assertDoesNotExist()
         composeRule
             .onNodeWithText(string(R.string.body_energy_confidence_no_data))
             .performScrollTo()

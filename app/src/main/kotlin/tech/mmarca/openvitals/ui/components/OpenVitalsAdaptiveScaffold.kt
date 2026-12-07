@@ -132,15 +132,15 @@ fun OpenVitalsAdaptiveScaffold(
                                 icon = {
                                     Icon(
                                         imageVector = destination.icon,
-                                        contentDescription = stringResource(destination.labelRes),
+                                        contentDescription = null,
                                     )
                                 },
                                 label = { Text(stringResource(destination.labelRes)) },
                                 selected = currentRoute == destination.route,
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                     selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),

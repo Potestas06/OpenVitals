@@ -1,9 +1,10 @@
 package tech.mmarca.openvitals.features.sleep
 
 import tech.mmarca.openvitals.ui.components.plotSemanticSummary
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,23 +14,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bed
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Hotel
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlin.math.roundToLong
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,12 +45,13 @@ import tech.mmarca.openvitals.ui.components.MetricSparklineChart
 import tech.mmarca.openvitals.ui.components.OpenVitalsCard
 import tech.mmarca.openvitals.ui.components.SectionHeader
 import tech.mmarca.openvitals.ui.components.localizedPeriodTitle
+import tech.mmarca.openvitals.ui.theme.LayoutMetrics
 import tech.mmarca.openvitals.ui.theme.SleepColor
+import tech.mmarca.openvitals.ui.theme.Spacing
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.TextStyle
 
-private val SleepOverviewTopCardHeight = 124.dp
 private val SleepOverviewMetricCardHeight = 112.dp
 private val SleepOverviewChartWidth = 168.dp
 private val SleepOverviewChartHeight = 48.dp
@@ -66,6 +67,7 @@ internal fun SleepOverviewSectionContent(
     period: DatePeriod,
     unitFormatter: UnitFormatter,
     dateTimeFormatterProvider: DateTimeFormatterProvider,
+    trackedNightGoalBalanceHours: Double?,
     onOpenSleepScore: (() -> Unit)?,
     onOpenSleepEfficiency: (() -> Unit)?,
     showKeyMetrics: Boolean = true,
@@ -78,6 +80,7 @@ internal fun SleepOverviewSectionContent(
             unitFormatter = unitFormatter,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             onOpenSleepScore = onOpenSleepScore,
+            trackedNightGoalBalanceHours = trackedNightGoalBalanceHours,
         )
         if (!showKeyMetrics) return@Column
         SectionHeader(
@@ -141,115 +144,114 @@ private fun SleepOverviewTopCards(
     unitFormatter: UnitFormatter,
     modifier: Modifier = Modifier,
     onOpenSleepScore: (() -> Unit)? = null,
+    trackedNightGoalBalanceHours: Double?,
 ) {
-    Column(
+    OpenVitalsCard(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Column(
+            modifier = Modifier.padding(Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SleepOverviewTopCard(
-                title = stringResource(R.string.recovery_sleep_score),
-                value = sleepScoreOrNoData(summary, unitFormatter),
-                subtitle = sleepScoreConfidenceLabel(summary.sleepScoreConfidence),
-                icon = Icons.Outlined.DarkMode,
-                onClick = onOpenSleepScore,
-                modifier = Modifier.weight(1f),
+            val subtitle = sleepOverviewAverageSubtitle(selectedRange, period)
+            Text(
+                text = stringResource(R.string.recovery_sleep_duration),
+                style = MaterialTheme.typography.titleMedium,
             )
-            SleepOverviewTopCard(
-                title = stringResource(R.string.recovery_sleep_duration),
-                value = durationOrNoData(summary.sleepDurationMs, unitFormatter),
-                subtitle = sleepOverviewAverageSubtitle(selectedRange, period),
-                icon = Icons.Outlined.Bed,
-                modifier = Modifier.weight(1f),
+            Text(
+                text = durationOrNoData(summary.sleepDurationMs, unitFormatter).text,
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.tertiary,
             )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SleepOverviewTopCard(
-                title = stringResource(R.string.sleep_time_in_bed),
-                value = durationOrNoData(summary.timeInBedMs, unitFormatter),
-                subtitle = sleepOverviewAverageSubtitle(selectedRange, period),
-                icon = Icons.Outlined.Hotel,
-                modifier = Modifier.weight(1f),
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SleepOverviewTopCard(
-                title = stringResource(R.string.sleep_stage_awake),
-                value = if (summary.timeInBedMs > 0L) {
-                    DisplayValue(unitFormatter.duration(summary.awakeDurationMs), "")
-                } else {
-                    DisplayValue("--", "")
-                },
-                subtitle = sleepOverviewAverageSubtitle(selectedRange, period),
-                icon = Icons.Outlined.WbSunny,
-                modifier = Modifier.weight(1f),
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                SleepOverviewFigure(
+                    title = stringResource(R.string.sleep_stage_awake_in_bed),
+                    value = if (summary.nightsWithAwakeCoverage > 0) {
+                        unitFormatter.duration(summary.awakeDurationMs)
+                    } else {
+                        stringResource(R.string.no_data)
+                    },
+                    modifier = Modifier.weight(1f),
+                    caption = if (selectedRange != TimeRange.DAY && summary.nightsWithAwakeCoverage > 0) {
+                        val nights = summary.nightsWithAwakeCoverage
+                        "${unitFormatter.count(nights)} ${pluralStringResource(R.plurals.unit_nights, nights)}"
+                    } else null,
+                )
+                SleepOverviewFigure(
+                    title = stringResource(R.string.sleep_time_in_bed),
+                    value = durationOrNoData(summary.timeInBedMs, unitFormatter).text,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            trackedNightGoalBalanceHours?.let { balance ->
+                val millis = (balance * 3_600_000.0).roundToLong()
+                val signedDuration = when {
+                    millis < 0L -> "−" + unitFormatter.duration(-millis)
+                    millis > 0L -> "+" + unitFormatter.duration(millis)
+                    else -> unitFormatter.duration(0L)
+                }
+                SleepOverviewFigure(
+                    title = stringResource(R.string.stat_goal_balance),
+                    value = signedDuration,
+                )
+                Text(
+                    text = stringResource(R.string.interpretation_sleep_source),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            SleepOverviewQuality(
+                summary = summary,
+                unitFormatter = unitFormatter,
+                onOpenSleepScore = onOpenSleepScore,
             )
         }
     }
 }
 
 @Composable
-private fun SleepOverviewTopCard(
+private fun SleepOverviewFigure(
     title: String,
-    value: DisplayValue,
-    subtitle: String,
-    icon: ImageVector,
+    value: String,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
+    caption: String? = null,
 ) {
-    OpenVitalsCard(
-        modifier = modifier
-            .height(SleepOverviewTopCardHeight),
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .background(SleepColor.copy(alpha = 0.18f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = SleepColor,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                AutoResizeText(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-                Spacer(Modifier.height(2.dp))
-                SleepOverviewValue(
-                    value = value,
-                    emphasis = SleepOverviewValueEmphasis.Medium,
-                )
-                AutoResizeText(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleMedium)
+        if (caption != null) {
+            Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+@Composable
+private fun SleepOverviewQuality(
+    summary: SleepOverviewSummary,
+    unitFormatter: UnitFormatter,
+    onOpenSleepScore: (() -> Unit)?,
+) {
+    val score = stringResource(R.string.recovery_sleep_score) + " · " + sleepScoreOrNoData(summary, unitFormatter).text
+    if (onOpenSleepScore != null) {
+        TextButton(onClick = onOpenSleepScore, modifier = Modifier.heightIn(min = LayoutMetrics.minTouchTarget)) {
+            Text(score)
+        }
+    } else {
+        Text(score, style = MaterialTheme.typography.titleMedium)
+    }
+    Text(
+        text = sleepScoreConfidenceLabel(summary.sleepScoreConfidence),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

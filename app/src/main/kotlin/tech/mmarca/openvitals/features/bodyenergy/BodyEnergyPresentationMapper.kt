@@ -10,6 +10,7 @@ import tech.mmarca.healthcalculations.insights.BodyEnergyTimeline
 import tech.mmarca.healthcalculations.insights.BodyEnergyTimelinePoint
 import tech.mmarca.healthcalculations.insights.bodyEnergySeedScore
 import tech.mmarca.openvitals.data.repository.contract.BodyEnergyTimelineResult
+import tech.mmarca.openvitals.domain.model.hasUsableScore
 
 data class BodyEnergyDisplayState(
     val timeline: BodyEnergyTimeline? = null,
@@ -84,7 +85,7 @@ fun BodyEnergyTimelineResult.toBodyEnergyDisplayState(): BodyEnergyDisplayState 
 
 fun BodyEnergyTimeline?.toBodyEnergyDisplayState(): BodyEnergyDisplayState {
     val timeline = this ?: return BodyEnergyDisplayState()
-    if (timeline.points.isEmpty()) {
+    if (!timeline.hasUsableScore) {
         return BodyEnergyDisplayState(
             timeline = timeline,
             inputRows = timeline.inputSummary.inputRows(),

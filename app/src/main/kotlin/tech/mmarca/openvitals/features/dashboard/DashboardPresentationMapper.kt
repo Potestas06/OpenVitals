@@ -9,6 +9,7 @@ import tech.mmarca.openvitals.domain.model.DashboardData
 import tech.mmarca.openvitals.domain.model.DashboardMetric
 import tech.mmarca.openvitals.domain.model.NutritionNutrient
 import tech.mmarca.healthcalculations.model.asleepDurationMs
+import tech.mmarca.openvitals.domain.model.hasUsableScore
 import tech.mmarca.openvitals.features.cycle.cycleSecondaryLine
 import tech.mmarca.openvitals.features.nutrition.displayValue
 import java.time.ZoneId
@@ -214,24 +215,23 @@ object DashboardPresentationMapper {
             },
             isLoading = isLoading,
         )
-        DashboardWidgetId.BODY_ENERGY -> optionalMetricWidget(
-            id = widgetId,
-            value = data.bodyEnergyTimeline
-                ?.takeIf { bodyEnergySetupCompleted }
-                ?.let { DisplayValue(unitFormatter.count(it.currentScore), "") },
-            bodyEnergySubtitle = data.bodyEnergyTimeline
-                ?.takeIf { bodyEnergySetupCompleted }
-                ?.let { timeline ->
+        DashboardWidgetId.BODY_ENERGY -> {
+            val scoredDay = data.bodyEnergyTimeline?.takeIf { bodyEnergySetupCompleted && it.hasUsableScore }
+            optionalMetricWidget(
+                id = widgetId,
+                value = scoredDay?.let { DisplayValue(unitFormatter.count(it.currentScore), "") },
+                bodyEnergySubtitle = scoredDay?.let { timeline ->
                     BodyEnergyTileSubtitle(
                         startScore = timeline.startScore,
                         charged = timeline.charged,
                         drained = timeline.drained,
                     )
                 },
-            requiresNoDataMessage = true,
-            isNotSetUp = !bodyEnergySetupCompleted,
-            isLoading = isLoading,
-        )
+                requiresNoDataMessage = true,
+                isNotSetUp = !bodyEnergySetupCompleted,
+                isLoading = isLoading,
+            )
+        }
         DashboardWidgetId.HYDRATION -> metricWidget(
             id = widgetId,
             value = unitFormatter.hydration(data.hydrationLiters),

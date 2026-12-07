@@ -43,7 +43,11 @@ class HomeStatusWidgetSnapshotTest {
 
     @Test
     fun `daily readiness reports the score, status and recommendation`() {
-        val data = dataWithReadiness()
+        val data = dataWithReadiness().copy(
+            hrvRmssdMs = 45.0,
+            hydrationLiters = 1.5,
+            loadedMetrics = setOf(DashboardMetric.RESTING_HEART_RATE, DashboardMetric.HRV, DashboardMetric.HYDRATION),
+        )
         val insight = calculateDailyReadiness(data.toDaySignals())
 
         val snapshot = buildDailyReadinessSnapshot(context, insight, date)
@@ -60,6 +64,20 @@ class HomeStatusWidgetSnapshotTest {
             snapshot.rows.single().label,
         )
         assertEquals(insight.recommendation, snapshot.rows.single().value)
+    }
+
+    @Test
+    fun `a low confidence reading keeps the score and labels uncertainty on both widgets`() {
+        val data = dataWithReadiness()
+        val insight = calculateDailyReadiness(data.toDaySignals())
+        val snapshot = buildDailyReadinessSnapshot(context, insight, date)
+        val today = buildTodayVitalsSnapshot(context, data, unitFormatter(), insight, null)
+
+        assertEquals(insight.score.toString(), snapshot.value)
+        assertEquals(context.getString(R.string.data_confidence_low), snapshot.subtitle)
+        assertTrue(snapshot.rows.isEmpty())
+        assertEquals(snapshot.value, today.rows.first().value)
+        assertEquals(snapshot.subtitle, today.rows.first().subtitle)
     }
 
     @Test
@@ -158,6 +176,25 @@ class HomeStatusWidgetSnapshotTest {
         )
         assertEquals("daily_readiness/body_energy/2026-07-10", snapshot.route)
         assertEquals(emptyList<HomeMetricWidgetRow>(), snapshot.rows)
+    }
+
+    @Test
+    fun `an uncomputed day clears the energy widgets even with a carried score`() {
+        val timeline = BodyEnergyTimeline.empty(
+            date = date,
+            reason = "No heart rate or sleep",
+            inputSummary = BodyEnergyInputSummary(previousEndScore = 75),
+        )
+        val snapshot = buildBodyEnergySnapshot(context, timeline, date)
+        val previous = buildBodyEnergySnapshot(context, carriedTimeline(), date)
+        val today = buildTodayVitalsSnapshot(context, DashboardData(date = date), unitFormatter(), null, timeline)
+
+        assertEquals("--", snapshot.value)
+        assertTrue(snapshot.series.isEmpty())
+        assertTrue(snapshot.rows.isEmpty())
+        assertEquals(snapshot, bodyEnergySnapshotToWrite(snapshot, timeline, previous))
+        assertEquals("--", today.rows.first().value)
+        assertEquals(context.getString(R.string.no_data), today.rows.first().subtitle)
     }
 
     @Test
@@ -292,7 +329,7 @@ class HomeStatusWidgetSnapshotTest {
         assertEquals(Screen.Dashboard.route, snapshot.route)
         assertEquals(
             listOf(
-                context.getString(R.string.screen_daily_readiness),
+                context.getString(R.string.dashboard_readiness_score),
                 context.getString(R.string.screen_body_energy),
                 context.getString(R.string.metric_sleep),
                 context.getString(R.string.metric_steps),
@@ -340,7 +377,7 @@ class HomeStatusWidgetSnapshotTest {
 
         // Readiness is UNKNOWN with no signals: the row is omitted entirely.
         assertFalse(
-            snapshot.rows.any { row -> row.label == context.getString(R.string.screen_daily_readiness) },
+            snapshot.rows.any { row -> row.label == context.getString(R.string.dashboard_readiness_score) },
         )
         val bodyEnergy = snapshot.rows.first()
         assertEquals(context.getString(R.string.screen_body_energy), bodyEnergy.label)

@@ -2,6 +2,7 @@ package tech.mmarca.openvitals.domain.model
 
 import java.time.Instant
 import java.time.LocalDate
+import tech.mmarca.healthcalculations.insights.BodyEnergyConfidence
 import tech.mmarca.healthcalculations.insights.BodyEnergyTimeline
 import tech.mmarca.healthcalculations.insights.SleepScoreEstimate
 import tech.mmarca.healthcalculations.model.ActivityProgressPoint
@@ -288,6 +289,10 @@ fun DashboardData.mergeLoaded(other: DashboardData): DashboardData =
         metricSourcePackages = metricSourcePackages + other.metricSourcePackages,
     )
 
+/** An uncomputed day can still carry the previous day's score for the next calculation. */
+val BodyEnergyTimeline.hasUsableScore: Boolean
+    get() = confidence != BodyEnergyConfidence.NO_DATA && points.isNotEmpty()
+
 /** The figures the readiness and stress scores read, with the metrics this aggregate loaded. */
 fun DashboardData.toDaySignals(): DaySignals = DaySignals(
     loadedMetrics = loadedMetrics.mapNotNullTo(mutableSetOf()) { metric ->
@@ -326,5 +331,5 @@ fun DashboardData.toDaySignals(): DaySignals = DaySignals(
     weeklyCardioLoad = weeklyCardioLoad,
     weeklyIntensityMinutes = weeklyIntensityMinutes,
     workouts = workouts,
-    bodyEnergyTimeline = bodyEnergyTimeline,
+    bodyEnergyTimeline = bodyEnergyTimeline?.takeIf { it.hasUsableScore },
 )
